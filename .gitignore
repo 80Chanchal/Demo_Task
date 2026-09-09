@@ -1,0 +1,20 @@
+# Node / React
+frontend/node_modules/
+frontend/build/
+frontend/.cache/
+
+# Java / Maven
+backend/target/
+backend/.classpath
+backend/.project
+backend/.settings/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
