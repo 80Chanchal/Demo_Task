@@ -24,17 +24,23 @@ const PARAMETERS = [
 
 const emptyExamMap = () =>
   PARAMETERS.reduce((acc, p) => {
-    acc[p.key] = { lakshane: "", chikitsa: "" };
+    acc[p.key] = { lakshane: [""], chikitsa: [""] };
     return acc;
   }, {});
+
+const toEntryArray = (value) => {
+  if (Array.isArray(value)) return value.length ? [...value] : [""];
+  if (typeof value !== "string" || !value.trim()) return [""];
+  return value.split("\n");
+};
 
 const normalizeExamMap = (source = {}) => {
   const base = emptyExamMap();
   PARAMETERS.forEach((p) => {
     const existing = source[p.key] || {};
     base[p.key] = {
-      lakshane: existing.lakshane || "",
-      chikitsa: existing.chikitsa || "",
+      lakshane: toEntryArray(existing.lakshane),
+      chikitsa: toEntryArray(existing.chikitsa),
     };
   });
   return base;
@@ -74,7 +80,10 @@ export default function CasePapers() {
   const openEdit = (cp) => {
     const examMap = normalizeExamMap();
     (cp.examinations || []).forEach((e) => {
-      examMap[e.parameter] = { lakshane: e.lakshane || "", chikitsa: e.chikitsa || "" };
+      examMap[e.parameter] = {
+        lakshane: toEntryArray(e.lakshane),
+        chikitsa: toEntryArray(e.chikitsa),
+      };
     });
     setForm(makeFormState({
       patientId: cp.patient?.id || "",
@@ -90,11 +99,42 @@ export default function CasePapers() {
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleExamChange = (paramKey, field, value) => {
+  const handleExamChange = (paramKey, field, index, value) => {
+    const safeExamMap = normalizeExamMap(form.examMap || {});
+    const entries = [...toEntryArray(safeExamMap[paramKey]?.[field])];
+    entries[index] = value;
+    setForm({
+      ...form,
+      examMap: { ...safeExamMap, [paramKey]: { ...(safeExamMap[paramKey] || {}), [field]: entries } },
+    });
+  };
+
+  const addExamEntry = (paramKey, field) => {
     const safeExamMap = normalizeExamMap(form.examMap || {});
     setForm({
       ...form,
-      examMap: { ...safeExamMap, [paramKey]: { ...(safeExamMap[paramKey] || {}), [field]: value } },
+      examMap: {
+        ...safeExamMap,
+        [paramKey]: {
+          ...safeExamMap[paramKey],
+          [field]: [...toEntryArray(safeExamMap[paramKey]?.[field]), ""],
+        },
+      },
+    });
+  };
+
+  const removeExamEntry = (paramKey, field, index) => {
+    const safeExamMap = normalizeExamMap(form.examMap || {});
+    const entries = toEntryArray(safeExamMap[paramKey]?.[field]).filter((_, entryIndex) => entryIndex !== index);
+    setForm({
+      ...form,
+      examMap: {
+        ...safeExamMap,
+        [paramKey]: {
+          ...safeExamMap[paramKey],
+          [field]: entries.length ? entries : [""],
+        },
+      },
     });
   };
 
@@ -102,7 +142,11 @@ export default function CasePapers() {
     e.preventDefault();
     const safeExamMap = normalizeExamMap(form.examMap || {});
     const examinations = PARAMETERS
-      .map((p) => ({ parameter: p.key, ...safeExamMap[p.key] }))
+      .map((p) => ({
+        parameter: p.key,
+        lakshane: toEntryArray(safeExamMap[p.key]?.lakshane).filter((value) => value.trim()).join("\n"),
+        chikitsa: toEntryArray(safeExamMap[p.key]?.chikitsa).filter((value) => value.trim()).join("\n"),
+      }))
       .filter((e) => (e.lakshane && e.lakshane.trim()) || (e.chikitsa && e.chikitsa.trim()));
 
     const payload = {
@@ -150,7 +194,7 @@ export default function CasePapers() {
                 <td>{cp.patient?.name}</td>
                 <td>{cp.doctor?.name || "-"}</td>
                 <td>{cp.visitDate}</td>
-                <td>
+                <td className="actions-cell">
                   <button className="btn small secondary" onClick={() => setViewing(cp)}>View</button>
                   <button className="btn small secondary" onClick={() => openEdit(cp)}>Edit</button>
                   <button className="btn small danger" onClick={() => handleDelete(cp.id)}>Delete</button>
@@ -175,7 +219,7 @@ export default function CasePapers() {
                 <label>Patient (पेशन्टचे नांव) *</label>
                 <select name="patientId" value={form.patientId} onChange={handleChange} required>
                   <option value="">-- select patient --</option>
-                  {patients.map((p) => <option key={p.id} value={p.id}>{p.name} (#{p.id})</option>)}
+                  {patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
               <div>
@@ -199,16 +243,40 @@ export default function CasePapers() {
                   <tr key={p.key}>
                     <td>{p.label}</td>
                     <td>
-                      <input
-                        value={form.examMap?.[p.key]?.lakshane || ""}
-                        onChange={(e) => handleExamChange(p.key, "lakshane", e.target.value)}
-                      />
+                      <div className="exam-entry-list">
+                        {toEntryArray(form.examMap?.[p.key]?.lakshane).map((value, index) => (
+                          <div className="exam-entry" key={index}>
+                            <input
+                              value={value}
+                              onChange={(e) => handleExamChange(p.key, "lakshane", index, e.target.value)}
+                            />
+                            {index > 0 && (
+                              <button type="button" className="exam-remove" onClick={() => removeExamEntry(p.key, "lakshane", index)} aria-label="Remove symptom">×</button>
+                            )}
+                          </div>
+                        ))}
+                        <button type="button" className="exam-add" onClick={() => addExamEntry(p.key, "lakshane")} aria-label="Add more symptom" title="Add more symptom">
+                          <span aria-hidden="true">+</span>
+                        </button>
+                      </div>
                     </td>
                     <td>
-                      <input
-                        value={form.examMap?.[p.key]?.chikitsa || ""}
-                        onChange={(e) => handleExamChange(p.key, "chikitsa", e.target.value)}
-                      />
+                      <div className="exam-entry-list">
+                        {toEntryArray(form.examMap?.[p.key]?.chikitsa).map((value, index) => (
+                          <div className="exam-entry" key={index}>
+                            <input
+                              value={value}
+                              onChange={(e) => handleExamChange(p.key, "chikitsa", index, e.target.value)}
+                            />
+                            {index > 0 && (
+                              <button type="button" className="exam-remove" onClick={() => removeExamEntry(p.key, "chikitsa", index)} aria-label="Remove treatment">×</button>
+                            )}
+                          </div>
+                        ))}
+                        <button type="button" className="exam-add" onClick={() => addExamEntry(p.key, "chikitsa")} aria-label="Add more treatment" title="Add more treatment">
+                          <span aria-hidden="true">+</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -238,8 +306,8 @@ export default function CasePapers() {
                 return (
                   <tr key={p.key}>
                     <td>{p.label}</td>
-                    <td>{found.lakshane || "-"}</td>
-                    <td>{found.chikitsa || "-"}</td>
+                    <td>{found.lakshane ? found.lakshane.split("\n").map((value, index) => <div key={index}>{value}</div>) : "-"}</td>
+                    <td>{found.chikitsa ? found.chikitsa.split("\n").map((value, index) => <div key={index}>{value}</div>) : "-"}</td>
                   </tr>
                 );
               })}

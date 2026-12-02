@@ -28,14 +28,12 @@ public class PatientService {
     }
 
     @Transactional(readOnly = true)
-    public List<Patient> search(String name, String phone) {
-        if (name != null && !name.isBlank()) {
-            return patientRepository.findByNameContainingIgnoreCase(name);
+    public List<Patient> search(String query) {
+        String searchTerm = normalizeFilter(query);
+        if (searchTerm == null) {
+            return findAll();
         }
-        if (phone != null && !phone.isBlank()) {
-            return patientRepository.findByPhoneContaining(phone);
-        }
-        return findAll();
+        return patientRepository.searchByNamePhoneOrAge(searchTerm, parseAge(searchTerm));
     }
 
     @Transactional
@@ -64,5 +62,20 @@ public class PatientService {
     public void delete(Long id) {
         Patient existing = findById(id);
         patientRepository.delete(existing);
+    }
+
+    private String normalizeFilter(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private Integer parseAge(String value) {
+        try {
+            return Integer.valueOf(value);
+        } catch (NumberFormatException exception) {
+            return null;
+        }
     }
 }

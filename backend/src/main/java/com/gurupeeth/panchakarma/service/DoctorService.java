@@ -21,6 +21,14 @@ public class DoctorService {
     }
 
     @Transactional(readOnly = true)
+    public List<Doctor> searchByNameOrPhone(String search) {
+        if (search == null || search.isBlank()) {
+            return findAll();
+        }
+        return doctorRepository.searchByNameOrPhone(search.trim());
+    }
+
+    @Transactional(readOnly = true)
     public Doctor findById(Long id) {
         return doctorRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found with id: " + id));

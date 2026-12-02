@@ -63,7 +63,7 @@ export default function Treatments() {
                 <td>{t.id}</td><td>{t.name}</td><td>{t.nameMarathi}</td>
                 <td>{t.defaultRate != null ? `₹${t.defaultRate}` : "-"}</td>
                 <td>{t.active ? "Yes" : "No"}</td>
-                <td>
+                <td className="actions-cell">
                   <button className="btn small secondary" onClick={() => openEdit(t)}>Edit</button>
                   <button className="btn small danger" onClick={() => handleDelete(t.id)}>Delete</button>
                 </td>

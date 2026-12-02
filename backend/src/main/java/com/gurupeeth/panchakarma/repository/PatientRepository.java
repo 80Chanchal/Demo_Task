@@ -2,10 +2,20 @@ package com.gurupeeth.panchakarma.repository;
 
 import com.gurupeeth.panchakarma.entity.Patient;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
-    List<Patient> findByNameContainingIgnoreCase(String name);
-    List<Patient> findByPhoneContaining(String phone);
+    @Query("""
+            SELECT p FROM Patient p
+            WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
+               OR LOWER(COALESCE(p.phone, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+               OR (:age IS NOT NULL AND p.age = :age)
+            """)
+    List<Patient> searchByNamePhoneOrAge(
+            @Param("search") String search,
+            @Param("age") Integer age
+    );
 }

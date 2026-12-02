@@ -61,7 +61,7 @@ export default function Rooms() {
               <tr key={r.id}>
                 <td>{r.id}</td><td>{label[r.roomType] || r.roomType}</td><td>₹{r.ratePerDay}</td>
                 <td>{r.active ? "Yes" : "No"}</td>
-                <td>
+                <td className="actions-cell">
                   <button className="btn small secondary" onClick={() => openEdit(r)}>Edit</button>
                   <button className="btn small danger" onClick={() => handleDelete(r.id)}>Delete</button>
                 </td>

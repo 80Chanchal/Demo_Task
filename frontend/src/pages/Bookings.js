@@ -147,7 +147,7 @@ export default function Bookings() {
                 <td>{b.room?.roomType || "-"}</td>
                 <td>{b.totalAmount != null ? b.totalAmount.toFixed(2) : "-"}</td>
                 <td><span className={`badge ${b.status}`}>{b.status}</span></td>
-                <td>
+                <td className="actions-cell">
                   <button className="btn small secondary" onClick={() => setViewing(b)}>View</button>
                   <button className="btn small secondary" onClick={() => openEdit(b)}>Edit</button>
                   {b.status === "ACTIVE" && (
@@ -175,7 +175,7 @@ export default function Bookings() {
                 <label>Patient (नाव) *</label>
                 <select name="patientId" value={form.patientId} onChange={handleChange} required>
                   <option value="">-- select patient --</option>
-                  {patients.map((p) => <option key={p.id} value={p.id}>{p.name} (#{p.id})</option>)}
+                  {patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
             </div>

@@ -18,10 +18,9 @@ public class PatientController {
     private final PatientService patientService;
 
     @GetMapping
-    public List<Patient> getAll(@RequestParam(required = false) String name,
-                                 @RequestParam(required = false) String phone) {
-        if ((name != null && !name.isBlank()) || (phone != null && !phone.isBlank())) {
-            return patientService.search(name, phone);
+    public List<Patient> getAll(@RequestParam(required = false) String search) {
+        if (search != null && !search.isBlank()) {
+            return patientService.search(search);
         }
         return patientService.findAll();
     }

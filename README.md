@@ -39,20 +39,46 @@ never trusted from the client.
 -- in psql or pgAdmin
 CREATE DATABASE panchakarma_db;
 ```
-Update credentials if needed in `backend/src/main/resources/application.properties`
-(defaults: `postgres` / `postgres` on `localhost:5432`).
+The backend defaults to the `postgres` username and reads the database password from `DB_PASSWORD`.
+In the same PowerShell window you will use to start the backend, set the credentials for your local
+PostgreSQL instance:
+```powershell
+$env:DB_USERNAME = Read-Host "PostgreSQL username"
+$secureDbPassword = Read-Host "PostgreSQL password" -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secureDbPassword).Password
+```
+The database URL can be changed in `backend/src/main/resources/application.properties` if PostgreSQL
+is not running at `localhost:5432`.
 
 Tables are auto-created by Hibernate (`ddl-auto=update`) on first run, and `data.sql` seeds the
 treatment list and room rates automatically.
 
+## Authentication Setup
+The application uses server-side sessions, BCrypt password hashing, CSRF protection, and administrator approval for new staff accounts. Existing API routes require an approved account.
+
+Configure the initial administrator before starting the backend. Use a password of 12-64 characters; do not commit it to source control:
+```powershell
+$env:AUTH_BOOTSTRAP_ADMIN_EMAIL = Read-Host "Bootstrap admin email"
+$securePassword = Read-Host "Bootstrap admin password" -AsSecureString
+$env:AUTH_BOOTSTRAP_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $securePassword).Password
+$env:AUTH_BOOTSTRAP_ADMIN_NAME = "Hospital Administrator"
+```
+The bootstrap administrator is created on first startup. If neither variable is set, the backend logs a warning and starts without an administrator; registrations remain pending until an administrator is configured. If only one variable is set, or the password is outside the allowed length, startup fails. Administrators can approve staff requests under **Account approvals**.
+
 ## 2. Run the Backend
-```bash
-cd backend
+```powershell
+Set-Location backend
 mvn spring-boot:run
+```
+When passing Spring Boot arguments from PowerShell, quote the entire Maven property so it is
+passed as one argument:
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.arguments=--debug"
 ```
 API will be available at `http://localhost:8080/api`.
 
-Quick check: `GET http://localhost:8080/api/treatments` should return the seeded treatment list.
+Quick check: open `http://localhost:8080/api/auth/csrf`; this public endpoint should return a CSRF token.
+Other API routes require an approved account.
 
 ## 3. Run the Frontend
 ```bash
@@ -64,6 +90,7 @@ App opens at `http://localhost:3000`.
 
 ## Features Implemented
 - Full CRUD: Patients, Doctors, Treatment Master, Room Master
+- Patient search by name, phone, and exact age; doctor search by name or phone
 - **Case Paper** entry with the 14-row examination grid (matches form 2 exactly), linked to a patient & doctor
 - **Panchakarma Booking** entry with dynamic treatment line items (add/remove rows), room + meal selection,
   and a live-calculated total (auto-fills amount = rate × days per line, editable), matching form 1

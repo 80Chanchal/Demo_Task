@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { getPatients, createPatient, updatePatient, deletePatient } from "../api/patientApi";
 import Modal from "../components/Modal";
 
@@ -14,11 +14,12 @@ export default function Patients() {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
 
-  const load = (name = "") => {
-    getPatients(name ? { name } : {}).then((res) => setPatients(res.data));
-  };
+  const load = useCallback((query = "") => {
+    const value = query.trim();
+    getPatients(value ? { search: value } : {}).then((res) => setPatients(res.data));
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   const openCreate = () => { setForm(emptyForm); setEditingId(null); setErrors({}); setShowForm(true); };
   const openEdit = (p) => {
@@ -63,10 +64,11 @@ export default function Patients() {
   return (
     <div>
       <h1 className="page-title">Patients</h1>
-      <div className="toolbar">
+      <div className="toolbar" style={{ flexWrap: "wrap", gap: 12 }}>
         <input
-          style={{ maxWidth: 300 }}
-          placeholder="Search by name..."
+          aria-label="Search patients by name, phone, or age"
+          style={{ maxWidth: 360 }}
+          placeholder="Search by name, phone, or age..."
           value={search}
           onChange={(e) => { setSearch(e.target.value); load(e.target.value); }}
         />
@@ -90,7 +92,7 @@ export default function Patients() {
                 <td>{p.phone ?? "-"}</td>
                 <td>{p.address ?? "-"}</td>
                 <td>{p.registrationDate}</td>
-                <td>
+                <td className="actions-cell">
                   <button className="btn small secondary" onClick={() => openEdit(p)}>Edit</button>
                   <button className="btn small danger" onClick={() => handleDelete(p.id)}>Delete</button>
                 </td>
